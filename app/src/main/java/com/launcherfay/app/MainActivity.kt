@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,13 +27,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +50,7 @@ import com.launcherfay.app.ui.ActiveSpaceScreen
 import com.launcherfay.app.ui.DeleteSpaceDialog
 import com.launcherfay.app.ui.RecentStackBar
 import com.launcherfay.app.ui.SpaceEditorDialog
+import com.launcherfay.app.ui.SettingsScreen
 import com.launcherfay.app.ui.SpaceListScreen
 import com.launcherfay.app.viewmodel.MainViewModel
 
@@ -58,22 +64,47 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this, "Уведомления отключены — активное пространство не будет показываться в шторке", Toast.LENGTH_LONG).show()
             }
         }
+    private val requestOverlayPermission =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                if (Settings.canDrawOverlays(this)) {
+                    Toast.makeText(this, "Разрешение на отображение поверх приложений предоставлено", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Разрешение не предоставлено — плавающая кнопка не будет работать", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                Toast.makeText(this, "Разрешение не предоставлено", Toast.LENGTH_LONG).show()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Запрашиваем разрешение на уведомления для Android 13+
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             requestNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        // Принудительно показываем статус-бар (не полноэкранный режим)
         window.addFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN)
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         setContent {
+            val showSettings = remember { mutableStateOf(false) }
+            val overlayPermissionGranted = remember { mutableStateOf(Settings.canDrawOverlays(this@MainActivity)) }
+            val notificationGranted = remember { mutableStateOf(
+                if (Build.VERSION.SDK_INT >= 33) {
+                    ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED
+                } else true
+            ) }
+            androidx.compose.runtime.SideEffect {
+                overlayPermissionGranted.value = Settings.canDrawOverlays(this@MainActivity)
+                if (Build.VERSION.SDK_INT >= 33) {
+                    notificationGranted.value = ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED
+                }
+            }
+
             MaterialTheme {
-                // Отступ под статус-бар, чтобы контент не заходил под серую шторку
                 val spaces by viewModel.spaces.collectAsStateWithLifecycle()
                 val filteredSpaces by viewModel.filteredSpaces.collectAsStateWithLifecycle()
                 val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -85,6 +116,7 @@ class MainActivity : ComponentActivity() {
                 val selectedSpaceForEdit by viewModel.selectedSpaceForEdit.collectAsStateWithLifecycle()
                 val showDeleteConfirmation by viewModel.showDeleteConfirmation.collectAsStateWithLifecycle()
                 val spaceToDeleteId by viewModel.spaceToDelete.collectAsStateWithLifecycle()
+                val floatingButtonEnabled by viewModel.floatingButtonEnabled.collectAsStateWithLifecycle()
 
                 val activeSpace = remember(spaces, selectedSpaceId) {
                     spaces.find { it.id == selectedSpaceId }
@@ -143,6 +175,12 @@ class MainActivity : ComponentActivity() {
                                         contentDescription = "Create space"
                                     )
                                 }
+                                FilledTonalIconButton(onClick = { showSettings.value = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = "Settings"
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                             OutlinedTextField(
@@ -156,11 +194,11 @@ class MainActivity : ComponentActivity() {
                             SpaceListScreen(
                                 spaces = filteredSpaces,
                                 modifier = Modifier.weight(1f),
-                                onSpaceClick = { space -> viewModel.selectSpace(space.id) },
-                                onEditClick = { space -> viewModel.openEditDialog(space) },
-                                onDeleteClick = { space -> viewModel.openDeleteConfirmation(space.id) },
-                                onMoveUp = { space -> viewModel.moveSpaceUp(space) },
-                                onMoveDown = { space -> viewModel.moveSpaceDown(space) }
+                                onSpaceClick = { space: Space -> viewModel.selectSpace(space.id) },
+                                onEditClick = { space: Space -> viewModel.openEditDialog(space) },
+                                onDeleteClick = { space: Space -> viewModel.openDeleteConfirmation(space.id) },
+                                onMoveUp = { space: Space -> viewModel.moveSpaceUp(space) },
+                                onMoveDown = { space: Space -> viewModel.moveSpaceDown(space) }
                             )
                         } else {
                             ActiveSpaceScreen(
@@ -171,7 +209,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.weight(1f),
                                 onBackToAllSpaces = { viewModel.selectSpace(null) },
                                 onEditSpace = { viewModel.openEditDialog(activeSpace) },
-                                onAppClick = { appLink, label ->
+                                onAppClick = { appLink: com.launcherfay.app.model.AppLink, label: String ->
                                     launchApp(appLink.packageName, label, activeSpace)
                                 }
                             )
@@ -180,10 +218,10 @@ class MainActivity : ComponentActivity() {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 RecentStackBar(
                                     recentApps = activeSpaceRecentApps,
-                                    onEntryClick = { entry ->
+                                    onEntryClick = { entry: com.launcherfay.app.model.RecentAppEntry ->
                                         launchApp(entry.packageName, entry.label, activeSpace)
                                     },
-                                    onDismissEntry = { pkg ->
+                                    onDismissEntry = { pkg: String ->
                                         viewModel.removeFromRecent(activeSpace.id, pkg)
                                     }
                                 )
@@ -192,12 +230,33 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                if (showSettings.value) {
+                    androidx.compose.ui.window.Dialog(
+                        onDismissRequest = { showSettings.value = false }
+                    ) {
+                        SettingsScreen(
+                            floatingButtonEnabled = floatingButtonEnabled,
+                            overlayPermissionGranted = overlayPermissionGranted.value,
+                            onFloatingButtonToggle = { enabled: Boolean ->
+                                if (enabled && !overlayPermissionGranted.value) {
+                                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${packageName}"))
+                                    requestOverlayPermission.launch(intent)
+                                } else {
+                                    viewModel.toggleFloatingButton(enabled)
+                                }
+                            },
+                            onClose = { showSettings.value = false }
+                        )
+                    }
+                }
+
                 if (showCreateDialog) {
                     SpaceEditorDialog(
                         initialSpace = null,
                         installedApps = installedApps,
                         appInstalledByPackage = appInstalledByPackage,
-                        onSave = { name, apps ->
+                        onSave = { name: String, apps: List<com.launcherfay.app.model.AppLink> ->
                             viewModel.createSpace(name = name, order = spaces.size, apps = apps)
                         },
                         onDismiss = { viewModel.closeCreateDialog() }
@@ -210,7 +269,7 @@ class MainActivity : ComponentActivity() {
                         initialSpace = spaceForEdit,
                         installedApps = installedApps,
                         appInstalledByPackage = appInstalledByPackage,
-                        onSave = { name, apps ->
+                        onSave = { name: String, apps: List<com.launcherfay.app.model.AppLink> ->
                             viewModel.updateSpace(spaceForEdit.copy(name = name), apps)
                         },
                         onDismiss = { viewModel.closeEditDialog() }
@@ -234,8 +293,6 @@ class MainActivity : ComponentActivity() {
         isLauncherInForeground = true
     }
 
-
-
     override fun onPause() {
         isLauncherInForeground = false
         super.onPause()
@@ -254,7 +311,6 @@ class MainActivity : ComponentActivity() {
             viewModel.recordAppLaunch(packageName = packageName, label = label, space = space)
             startActivity(intent)
         } else {
-            // App not installed - open Play Market via web link
             val webIntent = Intent(Intent.ACTION_VIEW).apply {
                 data = Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
             }

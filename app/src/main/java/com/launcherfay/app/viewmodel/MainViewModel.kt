@@ -1,6 +1,9 @@
 package com.launcherfay.app.viewmodel
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.launcherfay.app.NotificationHelper
@@ -22,6 +25,18 @@ import kotlinx.coroutines.withContext
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: SpaceRepository = SpaceRepository(application)
+    private val appContext: Context = application.applicationContext
+
+    companion object {
+        const val PREFS_NAME = "launcherfay_prefs"
+        const val KEY_FLOATING_BUTTON_ENABLED = "floating_button_enabled"
+        const val KEY_ACTIVE_SPACE_ID = "active_space_id"
+        const val MAX_RECENT_APPS = 8
+    }
+
+    private fun getPrefs(context: Context): SharedPreferences {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     private val _selectedSpaceId = MutableStateFlow<Long?>(null)
     val selectedSpaceId: StateFlow<Long?> = _selectedSpaceId.asStateFlow()
@@ -50,10 +65,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _spaceToDelete = MutableStateFlow<Long?>(null)
     val spaceToDelete: StateFlow<Long?> = _spaceToDelete.asStateFlow()
 
+    private val _floatingButtonEnabled = MutableStateFlow(false)
+    val floatingButtonEnabled: StateFlow<Boolean> = _floatingButtonEnabled.asStateFlow()
+
     val spaces: StateFlow<List<Space>> = repository.getAllSpaces()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
+        _floatingButtonEnabled.value = getPrefs(appContext).getBoolean(KEY_FLOATING_BUTTON_ENABLED, false)
+
         viewModelScope.launch {
             repository.initializeDefaultSpaces()
         }
@@ -65,7 +85,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadRecentApps() {
         viewModelScope.launch {
-            // Load recent apps for all known spaces
             val spacesList = repository.getAllSpacesOnce()
             val map = mutableMapOf<Long, List<RecentAppEntry>>()
             spacesList.forEach { space ->
@@ -79,7 +98,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshInstalledApps() {
         viewModelScope.launch {
             val apps = withContext(Dispatchers.IO) {
-                loadInstalledApps(getApplication())
+                loadInstalledApps(appContext)
             }
             _installedApps.value = apps
         }
@@ -88,18 +107,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectSpace(spaceId: Long?) {
         _selectedSpaceId.value = spaceId
 
-        val notificationHelper = NotificationHelper.getInstance(getApplication())
+        // Save active space ID to SharedPreferences for FloatingButtonService
+        getPrefs(appContext).edit().putLong(KEY_ACTIVE_SPACE_ID, spaceId ?: -1L).apply()
+
+        val notificationHelper = NotificationHelper.getInstance(appContext)
         if (spaceId != null) {
-            val spaceName = spaces.value.find { it.id == spaceId }?.name ?: spaceId.toString()
+            val spaceName = spaces.value.firstOrNull { it.id == spaceId }?.name ?: spaceId.toString()
             notificationHelper.showActiveSpace(spaceId, spaceName)
+
+            if (_floatingButtonEnabled.value) {
+                val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    appContext.startService(intent)
+                } else {
+                    appContext.startService(intent)
+                }
+            }
         } else {
             notificationHelper.cancel()
+
+            val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
+            appContext.stopService(intent)
+        }
+    }
+
+    fun toggleFloatingButton(enabled: Boolean) {
+        _floatingButtonEnabled.value = enabled
+        getPrefs(appContext).edit().putBoolean(KEY_FLOATING_BUTTON_ENABLED, enabled).apply()
+
+        if (enabled && _selectedSpaceId.value != null) {
+            val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                appContext.startService(intent)
+            } else {
+                appContext.startService(intent)
+            }
+        } else if (!enabled) {
+            val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
+            appContext.stopService(intent)
         }
     }
 
     fun recordAppLaunch(packageName: String, label: String, space: Space) {
         val appLink = space.apps.find { it.packageName == packageName }
-        val entry = RecentAppEntry(
+        val entry = com.launcherfay.app.model.RecentAppEntry(
             packageName = packageName,
             label = label,
             spaceId = space.id,
@@ -196,9 +247,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    val filteredSpaces: StateFlow<List<Space>> = combine(spaces, searchQuery) { spaces, query ->
+    val filteredSpaces: StateFlow<List<Space>> = combine(spaces, searchQuery) { spacesList, query ->
         val q = query.lowercase()
-        spaces.filter { space ->
+        spacesList.filter { space ->
             q.isEmpty() || space.name.lowercase().contains(q)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -223,9 +274,5 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.swapSpaceOrder(space.id, nextId)
             }
         }
-    }
-
-    private companion object {
-        const val MAX_RECENT_APPS = 8
     }
 }
