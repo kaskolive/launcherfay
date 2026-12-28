@@ -3,6 +3,7 @@ package com.launcherfay.app.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.launcherfay.app.NotificationHelper
 import com.launcherfay.app.model.AppLink
 import com.launcherfay.app.model.InstalledApp
 import com.launcherfay.app.model.RecentAppEntry
@@ -86,6 +87,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectSpace(spaceId: Long?) {
         _selectedSpaceId.value = spaceId
+
+        val notificationHelper = NotificationHelper.getInstance(getApplication())
+        if (spaceId != null) {
+            val spaceName = spaces.value.find { it.id == spaceId }?.name ?: spaceId.toString()
+            notificationHelper.showActiveSpace(spaceId, spaceName)
+        } else {
+            notificationHelper.cancel()
+        }
     }
 
     fun recordAppLaunch(packageName: String, label: String, space: Space) {
