@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.launcherfay.app.model.AppLink
 import com.launcherfay.app.model.InstalledApp
 import com.launcherfay.app.model.Space
+import com.launcherfay.app.model.phantom
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
@@ -61,12 +62,24 @@ fun SpaceEditorDialog(
         }
     }
 
-    val filteredApps = remember(installedApps, searchQuery) {
+    val installedPackageNames = installedApps.map { it.packageName }.toSet()
+
+    val phantomApps = remember(initialSpace) {
+        initialSpace?.apps?.filter { it.packageName !in installedPackageNames }?.map { link ->
+            phantom(packageName = link.packageName, label = link.launchIntent.ifBlank { link.packageName })
+        } ?: emptyList()
+    }
+
+    val allApps = remember(installedApps, phantomApps) {
+        installedApps + phantomApps
+    }
+
+    val filteredApps = remember(allApps, searchQuery) {
         val query = searchQuery.trim().lowercase()
         if (query.isEmpty()) {
-            installedApps
+            allApps
         } else {
-            installedApps.filter {
+            allApps.filter {
                 it.label.lowercase().contains(query) ||
                     it.packageName.lowercase().contains(query)
             }

@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.launcherfay.app.model.AppLink
+import com.launcherfay.app.model.RecentAppEntity
 import com.launcherfay.app.model.Space
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +45,18 @@ interface SpaceDao {
 
     @Query("DELETE FROM app_link WHERE space_id = :spaceId")
     suspend fun deleteAppLinksForSpace(spaceId: Long)
+
+    @Query("SELECT * FROM recent_app WHERE space_id = :spaceId ORDER BY position ASC")
+    suspend fun getRecentAppsForSpace(spaceId: Long): List<RecentAppEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecentApp(entry: RecentAppEntity)
+
+    @Query("DELETE FROM recent_app WHERE space_id = :spaceId AND package_name = :packageName")
+    suspend fun deleteRecentApp(spaceId: Long, packageName: String)
+
+    @Query("DELETE FROM recent_app WHERE space_id = :spaceId")
+    suspend fun deleteAllRecentAppsForSpace(spaceId: Long)
 
     @Transaction
     suspend fun insertSpaceWithApps(space: Space, apps: List<AppLink>) {

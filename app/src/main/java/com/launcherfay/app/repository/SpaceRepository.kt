@@ -5,6 +5,8 @@ import com.launcherfay.app.data.SpaceDao
 import com.launcherfay.app.data.SpaceDatabase
 import com.launcherfay.app.data.SpaceWithApps
 import com.launcherfay.app.model.AppLink
+import com.launcherfay.app.model.RecentAppEntity
+import com.launcherfay.app.model.RecentAppEntry
 import com.launcherfay.app.model.Space
 import com.launcherfay.app.model.createDefaultSpaces
 import kotlinx.coroutines.flow.Flow
@@ -66,11 +68,45 @@ class SpaceRepository(context: Context) {
         }
     }
 
+    suspend fun getAllSpacesOnce(): List<Space> {
+        return spaceDao.getAllSpacesOnce()
+    }
+
     suspend fun swapSpaceOrder(spaceId1: Long, spaceId2: Long) {
         val s1 = spaceDao.getSpaceById(spaceId1) ?: return
         val s2 = spaceDao.getSpaceById(spaceId2) ?: return
         spaceDao.updateSpace(s1.copy(order = s2.order))
         spaceDao.updateSpace(s2.copy(order = s1.order))
+    }
+
+    suspend fun getRecentAppsForSpace(spaceId: Long): List<RecentAppEntry> {
+        return spaceDao.getRecentAppsForSpace(spaceId).map { it.toDomain() }
+    }
+
+    suspend fun getRecentAppsForSpaceOnce(spaceId: Long): List<RecentAppEntry> {
+        return spaceDao.getRecentAppsForSpace(spaceId).map { it.toDomain() }
+    }
+
+    suspend fun recordAppLaunch(spaceId: Long, packageName: String, label: String) {
+        spaceDao.deleteRecentApp(spaceId, packageName)
+        val current = spaceDao.getRecentAppsForSpace(spaceId)
+        if (current.size >= 8) {
+            spaceDao.deleteRecentApp(spaceId, current.last().packageName)
+        }
+        for ((index, entity) in current.withIndex()) {
+            spaceDao.insertRecentApp(entity.copy(position = index + 1))
+        }
+        spaceDao.insertRecentApp(
+            RecentAppEntity(spaceId = spaceId, packageName = packageName, label = label, position = 0)
+        )
+    }
+
+    suspend fun removeFromRecent(spaceId: Long, packageName: String) {
+        spaceDao.deleteRecentApp(spaceId, packageName)
+        val current = spaceDao.getRecentAppsForSpace(spaceId)
+        for ((index, entity) in current.withIndex()) {
+            spaceDao.insertRecentApp(entity.copy(position = index))
+        }
     }
 
 

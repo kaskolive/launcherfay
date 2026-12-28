@@ -6,11 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.launcherfay.app.model.AppLink
+import com.launcherfay.app.model.RecentAppEntity
 import com.launcherfay.app.model.Space
 
 @Database(
-    entities = [Space::class, AppLink::class],
-    version = 1,
+    entities = [Space::class, AppLink::class, RecentAppEntity::class],
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

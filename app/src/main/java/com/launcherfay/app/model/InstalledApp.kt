@@ -40,3 +40,6 @@ fun loadAppIcon(context: Context, packageName: String): android.graphics.drawabl
         null
     }
 }
+
+fun phantom(packageName: String, label: String): InstalledApp =
+    InstalledApp(packageName = packageName, label = label)

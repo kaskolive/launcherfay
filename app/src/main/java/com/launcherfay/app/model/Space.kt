@@ -88,7 +88,7 @@ fun createDefaultSpaces(): List<Space> {
             name = "Finance",
             order = 3,
             apps = listOf(
-                AppLink(packageName = "com.google.android.gmail", launchIntent = "gmail", enabled = true),
+                AppLink(packageName = "com.google.android.gm", launchIntent = "gmail", enabled = true),
                 AppLink(packageName = "com.google.android.calendar", launchIntent = "calendar", enabled = true),
                 AppLink(packageName = "com.google.android.apps.tasks", launchIntent = "tasks", enabled = true)
             )
@@ -163,6 +163,14 @@ fun createDefaultSpaces(): List<Space> {
                 AppLink(packageName = "com.google.android.apps.nbu.files", launchIntent = "files", enabled = true)
             )
         ),
+        Space(
+            id = 11,
+            name = "Entertainment",
+            order = 10,
+            apps = listOf(
+                AppLink(packageName = "com.linerfay.app", launchIntent = "linerfay", enabled = true)
+            )
+        ), // by launcherfay author
         Space(
             id = 9,
             name = "Distractions",

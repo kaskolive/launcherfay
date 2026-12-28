@@ -56,7 +56,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.initializeDefaultSpaces()
         }
+        viewModelScope.launch {
+            loadRecentApps()
+        }
         refreshInstalledApps()
+    }
+
+    private fun loadRecentApps() {
+        viewModelScope.launch {
+            // Load recent apps for all known spaces
+            val spacesList = repository.getAllSpacesOnce()
+            val map = mutableMapOf<Long, List<RecentAppEntry>>()
+            spacesList.forEach { space ->
+                val apps = repository.getRecentAppsForSpaceOnce(space.id)
+                map[space.id] = apps
+            }
+            _recentAppsBySpace.value = map
+        }
     }
 
     fun refreshInstalledApps() {
@@ -73,26 +89,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun recordAppLaunch(packageName: String, label: String, space: Space) {
-        val entry = RecentAppEntry(
-            packageName = packageName,
-            label = label,
-            spaceId = space.id,
-            spaceName = space.name
-        )
-        val currentMap = _recentAppsBySpace.value
-        val spaceList = currentMap[space.id].orEmpty()
-        val updatedList = (listOf(entry) + spaceList.filterNot { it.packageName == packageName })
-            .take(MAX_RECENT_APPS)
-        _recentAppsBySpace.value = currentMap + (space.id to updatedList)
+        viewModelScope.launch {
+            repository.recordAppLaunch(space.id, packageName, label)
+            val apps = repository.getRecentAppsForSpaceOnce(space.id)
+            val currentMap = _recentAppsBySpace.value
+            _recentAppsBySpace.value = currentMap + (space.id to apps)
+        }
     }
 
     fun removeFromRecent(spaceId: Long, packageName: String) {
-        val currentMap = _recentAppsBySpace.value
-        val updatedList = currentMap[spaceId].orEmpty().filterNot { it.packageName == packageName }
-        _recentAppsBySpace.value = if (updatedList.isEmpty()) {
-            currentMap - spaceId
-        } else {
-            currentMap + (spaceId to updatedList)
+        viewModelScope.launch {
+            repository.removeFromRecent(spaceId, packageName)
+            val apps = repository.getRecentAppsForSpaceOnce(spaceId)
+            val currentMap = _recentAppsBySpace.value
+            _recentAppsBySpace.value = if (apps.isEmpty()) {
+                currentMap - spaceId
+            } else {
+                currentMap + (spaceId to apps)
+            }
         }
     }
 
