@@ -12,7 +12,8 @@ data class RecentAppEntry(
     val packageName: String,
     val label: String,
     val spaceId: Long?,
-    val spaceName: String?
+    val spaceName: String?,
+    val annotation: String? = null
 )
 
 fun loadInstalledApps(context: Context): List<InstalledApp> {

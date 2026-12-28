@@ -11,7 +11,7 @@ import com.launcherfay.app.model.Space
 
 @Database(
     entities = [Space::class, AppLink::class, RecentAppEntity::class],
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

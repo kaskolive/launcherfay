@@ -36,6 +36,7 @@ data class AppLink(
     val packageName: String = "",
     val launchIntent: String = "",
     val icon: String? = null,
+    val annotation: String? = null,
     val enabled: Boolean = true
 )
 
@@ -139,7 +140,7 @@ fun createDefaultSpaces(): List<Space> {
             order = 7,
             apps = listOf(
                 AppLink(packageName = "com.pinterest", launchIntent = "pinterest", enabled = true),
-                AppLink(packageName = "com.linerfay.app", launchIntent = "linerfay", enabled = true),
+                AppLink(packageName = "com.linerfay.app", launchIntent = "linerfay", annotation = "by launcherfay author", enabled = true),
                 AppLink(packageName = "com.android.chrome", launchIntent = "chrome", enabled = true),
                 AppLink(packageName = "com.google.android.apps.bard", launchIntent = "gemini", enabled = true),
                 AppLink(packageName = "com.google.android.keep", launchIntent = "keep", enabled = true),
@@ -168,7 +169,7 @@ fun createDefaultSpaces(): List<Space> {
             name = "Entertainment",
             order = 10,
             apps = listOf(
-                AppLink(packageName = "com.linerfay.app", launchIntent = "linerfay", enabled = true)
+                AppLink(packageName = "com.linerfay.app", launchIntent = "linerfay", annotation = "by launcherfay author", enabled = true)
             )
         ), // by launcherfay author
         Space(

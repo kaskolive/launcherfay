@@ -89,8 +89,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun recordAppLaunch(packageName: String, label: String, space: Space) {
+        val appLink = space.apps.find { it.packageName == packageName }
+        val entry = RecentAppEntry(
+            packageName = packageName,
+            label = label,
+            spaceId = space.id,
+            spaceName = space.name,
+            annotation = appLink?.annotation
+        )
         viewModelScope.launch {
-            repository.recordAppLaunch(space.id, packageName, label)
+            repository.recordAppLaunch(space.id, packageName, label, appLink?.annotation)
             val apps = repository.getRecentAppsForSpaceOnce(space.id)
             val currentMap = _recentAppsBySpace.value
             _recentAppsBySpace.value = currentMap + (space.id to apps)

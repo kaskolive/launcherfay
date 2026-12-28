@@ -87,7 +87,7 @@ class SpaceRepository(context: Context) {
         return spaceDao.getRecentAppsForSpace(spaceId).map { it.toDomain() }
     }
 
-    suspend fun recordAppLaunch(spaceId: Long, packageName: String, label: String) {
+    suspend fun recordAppLaunch(spaceId: Long, packageName: String, label: String, annotation: String? = null) {
         spaceDao.deleteRecentApp(spaceId, packageName)
         val current = spaceDao.getRecentAppsForSpace(spaceId)
         if (current.size >= 8) {
@@ -97,7 +97,13 @@ class SpaceRepository(context: Context) {
             spaceDao.insertRecentApp(entity.copy(position = index + 1))
         }
         spaceDao.insertRecentApp(
-            RecentAppEntity(spaceId = spaceId, packageName = packageName, label = label, position = 0)
+            RecentAppEntity(
+                spaceId = spaceId,
+                packageName = packageName,
+                label = label,
+                annotation = annotation,
+                position = 0
+            )
         )
     }
 

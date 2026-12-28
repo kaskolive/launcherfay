@@ -141,8 +141,13 @@ fun ActiveSpaceScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = if (isInstalled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                val annotationText = when {
+                                    appLink.packageName == "com.linerfay.app" -> "by launcherfay author"
+                                    !isInstalled -> "Not installed: ${appLink.packageName}"
+                                    else -> appLink.packageName
+                                }
                                 Text(
-                                    text = if (isInstalled) appLink.packageName else "Not installed: ${appLink.packageName}",
+                                    text = annotationText,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isInstalled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                                     maxLines = 2,

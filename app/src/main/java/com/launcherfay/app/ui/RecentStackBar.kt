@@ -101,6 +101,16 @@ fun RecentStackBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(start = 8.dp)
                     )
+                    if (entry.packageName == "com.linerfay.app") {
+                        Text(
+                            text = "by launcherfay author",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp)
+                        )
+                    }
                     IconButton(
                         onClick = { onDismissEntry(entry.packageName) },
                         modifier = Modifier.size(28.dp)

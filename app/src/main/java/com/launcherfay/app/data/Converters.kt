@@ -21,6 +21,7 @@ class Converters {
                     put("icon", JSONObject.NULL)
                 }
                 put("enabled", appLink.enabled)
+                appLink.annotation?.let { put("annotation", it) }
             }
             jsonArray.put(jsonObject)
         }
@@ -40,7 +41,8 @@ class Converters {
                     packageName = obj.optString("packageName", ""),
                     launchIntent = obj.optString("launchIntent", ""),
                     icon = if (obj.isNull("icon")) null else obj.optString("icon"),
-                    enabled = obj.optBoolean("enabled", true)
+                    enabled = obj.optBoolean("enabled", true),
+                    annotation = obj.optString("annotation", null)
                 )
             }
         }.getOrDefault(emptyList())

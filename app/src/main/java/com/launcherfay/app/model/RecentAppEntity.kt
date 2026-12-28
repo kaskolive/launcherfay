@@ -18,14 +18,17 @@ data class RecentAppEntity(
     @ColumnInfo(name = "label")
     val label: String,
     @ColumnInfo(name = "position")
-    val position: Int
+    val position: Int,
+    @ColumnInfo(name = "annotation")
+    val annotation: String? = null
 ) {
     fun toDomain(): RecentAppEntry {
         return RecentAppEntry(
             packageName = packageName,
             label = label,
             spaceId = spaceId,
-            spaceName = null
+            spaceName = null,
+            annotation = annotation
         )
     }
 }
