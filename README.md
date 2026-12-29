@@ -26,10 +26,9 @@ A minimalistic Android launcher that organizes apps into named **spaces** — se
 
 ## 📸 Screenshots
 
-<!-- Add screenshots here after creating them -->
 | Home | Active Space | Settings | Floating Button |
 |------|-------------|----------|----------------|
-| ![]() | ![]() | ![]() | ![]() |
+| ![](screenshots/home.png) | ![](screenshots/active_space.png) | ![](screenshots/settings.png) | ![](screenshots/floating_button.png) |
 
 ## 📱 Try it
 
