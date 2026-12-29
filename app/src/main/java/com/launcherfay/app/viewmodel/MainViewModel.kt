@@ -118,7 +118,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (_floatingButtonEnabled.value) {
                 val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    appContext.startService(intent)
+                    appContext.startForegroundService(intent)
                 } else {
                     appContext.startService(intent)
                 }
@@ -138,7 +138,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (enabled && _selectedSpaceId.value != null) {
             val intent = Intent(appContext, com.launcherfay.app.FloatingButtonService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                appContext.startService(intent)
+                appContext.startForegroundService(intent)
             } else {
                 appContext.startService(intent)
             }

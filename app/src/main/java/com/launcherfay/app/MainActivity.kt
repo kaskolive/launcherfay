@@ -87,6 +87,11 @@ class MainActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN)
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        // Обработка space_id из интента (например, от плавающей кнопки)
+        val intentSpaceId = intent?.getLongExtra("space_id", -1L)
+        if (intentSpaceId != -1L) {
+            viewModel.selectSpace(intentSpaceId)
+        }
         setContent {
             val showSettings = remember { mutableStateOf(false) }
             val overlayPermissionGranted = remember { mutableStateOf(Settings.canDrawOverlays(this@MainActivity)) }
@@ -300,7 +305,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME) && isLauncherInForeground) {
+        setIntent(intent)
+        val spaceId = intent.getLongExtra("space_id", -1L)
+        if (spaceId != -1L) {
+            viewModel.selectSpace(spaceId)
+        } else if (intent.hasCategory(Intent.CATEGORY_HOME) && isLauncherInForeground) {
             viewModel.selectSpace(null)
         }
     }
