@@ -26,9 +26,7 @@ A minimalistic Android launcher that organizes apps into named **spaces** — se
 
 ## 🎥 Demo
 
-[![Watch the demo](screenshots/home.png)](screenshots/demo.mp4)
-
-Click the image to watch a short video demonstration.
+<video src="screenshots/demo.mp4" controls width="100%" style="max-width: 480px; border-radius: 12px;"></video>
 
 ## 📸 Screenshots
 
