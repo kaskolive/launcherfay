@@ -24,6 +24,12 @@ A minimalistic Android launcher that organizes apps into named **spaces** — se
 | ⚙️ **Settings** | Toggle floating button on/off, view permission status. |
 | 🔍 **Search** | Filter spaces by name from the home screen. |
 
+## 🎥 Demo
+
+[![Watch the demo](screenshots/home.png)](screenshots/demo.mp4)
+
+Click the image to watch a short video demonstration.
+
 ## 📸 Screenshots
 
 | Home | Active Space | Settings | Floating Button |
